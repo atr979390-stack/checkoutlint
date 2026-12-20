@@ -1,41 +1,102 @@
 # CheckoutLint
 
-Check whether the paths in a Git repository travel well across operating systems.
-A Linux checkout can contain both `Docs/start.md` and `docs/Start.md`. On a
-case-insensitive drive, those two files can land in the same place. CheckoutLint
-checks the Git index or a tree directly, even if you cannot check out the branch.
+[![Portability tests](https://github.com/atr979390-stack/checkoutlint/actions/workflows/check.yml/badge.svg)](https://github.com/atr979390-stack/checkoutlint/actions/workflows/check.yml)
 
-## Try it
+Catch Git filenames that collide on another machine before a pull request lands.
+CheckoutLint checks the entire staged tree, so a new file can collide with an
+unchanged one. It reads Git paths locally and needs no third-party runtime packages.
 
-Use Python 3.10 or newer and a recent Git. No pip install or network access needed.
-Download checkoutlint.py and run these commands from its folder.
+## Try it without installing anything
+
+Download [checkoutlint.py](https://raw.githubusercontent.com/atr979390-stack/checkoutlint/v0.2.0/checkoutlint.py)
+and run it with Python 3.10+ and recent Git.
 
 ```sh
 python checkoutlint.py --demo
 python checkoutlint.py --repo /path/to/project
-python checkoutlint.py --repo /path/to/project --ref HEAD --json
 ```
 
-The demo deliberately exits with code 1. Two of its six findings are
+The demo intentionally exits with code 1. For example, `setup` and
+`SETUP/config.json` cannot coexist when the filesystem treats both spellings
+as the same name. Rename the file or directory. For a case-only rename,
+use an unused intermediate name with `git mv`.
 
-```text
-device-name 'src/AUX.txt'
-file-directory 'setup' conflicts with 'SETUP'
+## GitHub Actions
+
+Save this as `.github/workflows/paths.yml`. Use a Linux runner so it can
+check out names that Windows would reject. The action requires Bash, Git and
+Python 3.10+ on PATH. It reports up to ten errors plus the full finding count.
+
+```yaml
+name: Check filenames
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  filenames:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: atr979390-stack/checkoutlint@v0.2.0
 ```
 
-Rename the first file to something specific like `audio-input.txt`. For the
-second, rename the file or directory so their names differ by more than case.
-For a case-only rename use an unused intermediate name with git mv.
+To check only new findings in a pull request, add `fetch-depth: 0` under
+the checkout step's `with`, then add the following to the CheckoutLint step.
 
-## Use in a project
+```yaml
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+```
 
-Copy the script to the repository root. Stage your changes, then run
+On push the empty base selects a full scan. Set `max-path: 200` in the same
+block to apply a relative path budget. Pin actions to reviewed commit IDs
+when your project requires immutable dependencies.
+
+## Before committing
+
+Add this entry under `repos` in `.pre-commit-config.yaml`, then run
+`pre-commit install` and `pre-commit run checkoutlint --all-files`.
+
+```yaml
+repos:
+  - repo: https://github.com/atr979390-stack/checkoutlint
+    rev: v0.2.0
+    hooks:
+      - id: checkoutlint
+```
+
+The hook scans the Git index. For an established project with known warnings,
+add `args: [--base, HEAD]` to the hook after the first commit.
+
+## Command line
+
+To install the command in a virtual environment, run
 
 ```sh
-python checkoutlint.py --base HEAD
+python -m pip install git+https://github.com/atr979390-stack/checkoutlint.git@v0.2.0
+checkoutlint --base HEAD
+checkoutlint --ref HEAD --json
 ```
 
-This compares the full index with the committed tree. It catches conflicts
+## A real-world example
+
+A test of [Linux revision 87b6975](https://github.com/torvalds/linux/tree/87b69755cfd30f028f8f8822a7f1ea88036f7d88)
+reported 13 name collisions across 97,400 tracked paths. For example,
+`include/uapi/linux/netfilter/xt_DSCP.h` and `xt_dscp.h` are distinct on
+case-sensitive Linux filesystems. This is a portability observation about
+that snapshot. The names may be intentional.
+
+To reproduce from a Linux kernel clone containing that revision, run
+
+```sh
+checkoutlint --repo /path/to/linux --ref 87b69755cfd30f028f8f8822a7f1ea88036f7d88 --json
+```
+
+## Comparing revisions
+
+The command `checkoutlint --base HEAD` compares the full index with the committed tree. It catches conflicts
 between a new file and an unchanged one. To review an existing branch, use
 `--ref HEAD --base origin/main` with both revisions available locally.
 Baseline matching uses the exact rule and reported paths. Renaming the first
@@ -71,5 +132,5 @@ path list in memory. Reports can contain sensitive filenames. Review before shar
 
 ## Development
 
-Run `python -m unittest discover -s tests -v`. See [CONTRIBUTING.md](CONTRIBUTING.md)
+Run `python -m unittest discover -s tests -v` and `python -m unittest test_integration -v` from the project root. See [CONTRIBUTING.md](CONTRIBUTING.md)
 for how to report platform differences or propose a rule. MIT licensed.

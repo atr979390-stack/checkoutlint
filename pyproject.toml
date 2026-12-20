@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "checkoutlint"
+version = "0.2.0"
+description = "Find Git filename conflicts before they break cross-platform checkouts"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+checkoutlint = "checkoutlint:main"
+
+[project.urls]
+Repository = "https://github.com/atr979390-stack/checkoutlint"
+Issues = "https://github.com/atr979390-stack/checkoutlint/issues"
+
+[tool.setuptools]
+py-modules = ["checkoutlint"]

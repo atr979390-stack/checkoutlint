@@ -1,0 +1,29 @@
+name: CheckoutLint Path Portability
+author: atr979390-stack
+description: Check Git paths for case collisions, Unicode conflicts and Windows filename issues.
+branding:
+  icon: file-text
+  color: blue
+inputs:
+  base:
+    description: Optional locally available Git revision to ignore existing findings
+    required: false
+    default: ''
+  max-path:
+    description: Maximum relative path length in UTF-16 units (0 disables)
+    required: false
+    default: '0'
+runs:
+  using: composite
+  steps:
+    - name: Check tracked paths
+      shell: bash
+      env:
+        BASE_TREE: ${{ inputs.base }}
+        PATH_LIMIT: ${{ inputs.max-path }}
+      run: |
+        args=(--github "--max-path=$PATH_LIMIT")
+        if [[ -n "$BASE_TREE" ]]; then
+          args+=("--base=$BASE_TREE")
+        fi
+        python -I "$GITHUB_ACTION_PATH/checkoutlint.py" --repo "$GITHUB_WORKSPACE" "${args[@]}"

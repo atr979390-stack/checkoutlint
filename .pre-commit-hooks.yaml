@@ -1,0 +1,7 @@
+- id: checkoutlint
+  name: Check Git filename portability
+  entry: checkoutlint
+  language: python
+  pass_filenames: false
+  always_run: true
+  require_serial: true
