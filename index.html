@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Check Git filenames for Windows reserved names, Unicode and case collisions before merging. Try the local browser demo and download a GitHub Actions workflow.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>CheckoutLint | Git filename portability checker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f1;color:#16251e;font:16px/1.55 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:0 5vw 54px}header,nav,.bar,.buttons{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{padding:23px 0;border-bottom:1px solid #cdd3ca}strong{letter-spacing:-.6px;font-size:21px}b.logo{display:inline-grid;place-items:center;background:#183e33;color:#ccf99a;width:34px;height:34px;border-radius:9px;font:700 19px monospace;margin-right:10px}a,button{color:#165542;font-weight:650;text-underline-offset:4px;font-size:14px}a:hover,button:hover{opacity:.78}h1{font-size:clamp(35px,5.2vw,62px);line-height:1.04;letter-spacing:-.055em;margin:12px 0 18px;max-width:800px}p{max-width:710px;margin:0 0 20px;color:#495a50}.label,small,code,textarea{font-family:Consolas,monospace}.label{display:block;color:#26634d;font-size:12px;letter-spacing:1.7px;font-weight:bold;margin-top:40px}section{display:grid;grid-template-columns:1fr 1fr;background:white;border:1px solid #d4dbd3;border-radius:16px;overflow:hidden;margin:26px 0 14px}article{padding:22px;min-width:0}article:first-child{background:#142f28;color:white}.bar{margin-bottom:16px;gap:8px}button{background:none;border:none;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:4px;padding:4px}textarea{display:block;width:100%;resize:vertical;border:1px solid #50685c;border-radius:8px;background:#0f251f;color:#d6f9b7;padding:15px;min-height:203px;line-height:1.65;font-size:15px;white-space:pre;overflow:auto}small{display:block;margin-top:10px;opacity:.85}h2{font-size:23px;letter-spacing:-.6px;margin:0 0 12px}h3{font-size:15px;margin:0 0 4px;color:#8b3a13}li{list-style:none;padding:10px 0;border-top:1px solid #e4e5df}ul{margin:0;padding:0}code{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}li p{font-size:14px;margin:6px 0 0}aside{background:#e2eddb;border-radius:14px;padding:22px;margin-top:30px}aside p{margin-bottom:12px}.buttons{justify-content:start}.cta{display:inline-block;background:#153f32;color:white;text-decoration:none;padding:11px 16px;border-radius:8px}.note{font-size:14px}#results{max-height:320px;overflow:auto}footer{margin-top:30px}summary{cursor:pointer;margin-top:16px}pre{overflow:auto;font-size:14px} @media(max-width:720px){section{grid-template-columns:1fr}article{padding:16px}nav{gap:12px}header{gap:10px}.label{margin-top:27px}}
+</style>
+<main>
+<header><strong><b class="logo" aria-hidden="true">/&check;</b>CheckoutLint</strong><nav><a href="https://github.com/atr979390-stack/checkoutlint">GitHub</a><a href="https://github.com/marketplace/actions/checkoutlint-path-portability">Marketplace &#8599;</a></nav></header>
+<span class="label">GIT PATH CHECKER</span>
+<h1>Will these filenames work on another machine?</h1>
+<p>Try the sample, or paste one Git path per line. The check runs in your browser. Your filenames stay on this device.</p>
+<section>
+<article><div class="bar"><label for="paths">Repository paths</label><div><button id="sample">Example</button> <button id="clear">Clear</button></div></div>
+<textarea id="paths" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="help">docs/Start.md
+docs/start.md
+src/AUX.txt
+assets/icon?.png
+package.json
+src/index.py</textarea>
+<small id="help">Use / between folders. Try editing any line.</small></article>
+<article><h2 id="total" aria-live="polite">Path report</h2><ul id="results"></ul><noscript>Enable JavaScript to check paths, or use the Python CLI.</noscript></article>
+</section>
+<p class="note">This preview checks common conflicts using Unicode NFC and lowercase matching. The <a href="https://github.com/atr979390-stack/checkoutlint#checks-and-limits">Python CLI</a> uses full case folding and also checks raw bytes and optional path budgets. Filesystem behavior varies.</p>
+<aside><h2>Check every pull request</h2><p>Save this workflow as <code>.github/workflows/paths.yml</code> in your project. It runs on Linux with read-only repository permissions.</p>
+<div class="buttons"><a id="download" class="cta" download="paths.yml" href="#workflow">Download workflow &darr;</a><a href="https://github.com/atr979390-stack/checkoutlint#before-committing">Set up pre-commit</a></div>
+<details><summary>Review workflow</summary>
+<pre id="workflow">name: Check filenames
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  filenames:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: atr979390-stack/checkoutlint@c3d3a22d1698a5eb65a1cd3e81b91a212853660a # v0.2.0
+</pre></details></aside>
+<footer><a href="https://github.com/atr979390-stack/checkoutlint/issues/new?title=Path%20check%20feedback">Report a missed conflict or false positive</a><p class="note">Include your operating system and invented filenames that reproduce the problem.</p></footer>
+</main>
+<script>
+function inspect(input) {
+  const paths = new Set(input.split(/\r?\n/).filter(Boolean));
+  const seen = new Map(), issues = new Map();
+  function warn(title, path, hint) {
+    issues.set(JSON.stringify([title,path]), [title,path,hint]);
+  }
+  for (const path of paths) {
+    const parts = path.split('/');
+    let prefix = '', key = '';
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i], file = i === parts.length-1;
+      if (!part || part === '.' || part === '..') {
+        warn('Invalid Git path', path, 'Use a relative path without empty, . or .. components.');
+        break;
+      }
+      prefix += (i ? '/' : '') + part;
+      if (/^(con|prn|aux|nul|(?:com|lpt)[1-9\u00b9\u00b2\u00b3]) *$/i.test(part.split('.')[0]))
+        warn('Reserved Windows name',prefix,'Change the name before the first dot.');
+      if (/[<>:"\\|?*\x00-\x1f]/.test(part))
+        warn('Unsupported Windows character',prefix,'Replace the punctuation or control character with a hyphen.');
+      if (/[. ]$/.test(part)) warn('Trailing dot or space',prefix,'Remove the dot or space at the end.');
+      key += '/' + part.replace(/[. ]+$/,'').toLowerCase().normalize('NFC');
+      const prev = seen.get(key);
+      if (!prev) seen.set(key,{prefix,file});
+      else if (prev.file !== file || prefix !== prev.prefix)
+        warn(prev.file !== file ? 'File and folder conflict' : 'Name collision',prev.prefix+'  /  '+prefix,'Choose names that differ by more than case or Unicode spelling.');
+    }
+  }
+  return {count:paths.size,items:[...issues.values()]};
+}
+const get = id => document.getElementById(id);
+const field = get('paths'), original = field.value;
+function render(){
+  const {count,items} = inspect(field.value);
+  get('total').textContent = !count ? 'Waiting for paths' : items.length+' warning'+(items.length===1?'':'s')+' across '+count+' path'+(count===1?'':'s');
+  get('results').replaceChildren();
+  for(const row of items.slice(0,50)){
+    const li = document.createElement('li');
+    ['h3','code','p'].forEach((tag,i)=>{
+      const el = document.createElement(tag);
+      el.textContent = row[i];
+      li.append(el);
+    });
+    get('results').append(li);
+  }
+  if(items.length>50) get('results').append('Showing the first 50 warnings.');
+}
+get('sample').onclick=()=>{field.value=original;render()};
+get('clear').onclick=()=>{field.value='';render();field.focus()};
+field.oninput=render;
+get('download').href=URL.createObjectURL(new Blob([get('workflow').textContent],{type:'text/yaml'}));
+render();
+</script>
+</html>
