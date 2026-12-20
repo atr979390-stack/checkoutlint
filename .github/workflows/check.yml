@@ -16,4 +16,7 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m unittest discover -s tests -v
-      - run: python checkoutlint.py
+      - run: python -m unittest test_integration -v
+      - uses: ./
+      - run: python -m pip install .
+      - run: checkoutlint --version
