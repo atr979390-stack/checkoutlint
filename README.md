@@ -6,7 +6,15 @@ Catch Git filenames that collide on another machine before a pull request lands.
 CheckoutLint checks the entire staged tree, so a new file can collide with an
 unchanged one. It reads Git paths locally and needs no third-party runtime packages.
 
-## Try it without installing anything
+**[Try the filename checker](https://atr979390-stack.github.io/checkoutlint/)** · [GitHub Marketplace](https://github.com/marketplace/actions/checkoutlint-path-portability) · [Report a false positive](https://github.com/atr979390-stack/checkoutlint/issues/new?title=Path%20check%20feedback)
+
+Paste one path per line in the browser demo. Try `docs/Start.md` and
+`docs/start.md` together, then rename one to see the warning disappear.
+The demo processes paths locally and can generate a workflow for your repository.
+It previews common conflicts. The CLI also checks non-UTF-8 names, path budgets
+and additional Unicode case matches.
+
+## Try the CLI without installing anything
 
 Download [checkoutlint.py](https://raw.githubusercontent.com/atr979390-stack/checkoutlint/v0.2.0/checkoutlint.py)
 and run it with Python 3.10+ and recent Git.
