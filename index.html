@@ -56,6 +56,25 @@ jobs:
 <footer><p><a href="git-filename-collisions.html">Git shows two files but you can only see one? Follow the troubleshooting guide &rarr;</a></p><a href="https://github.com/atr979390-stack/checkoutlint/issues/new?title=Path%20check%20feedback">Report a missed conflict or false positive</a><p class="note">Include your operating system and invented filenames that reproduce the problem.</p></footer>
 </main>
 <script>
+function collisionPaths(first, second) {
+  if (first === second || first.normalize('NFC') !== second.normalize('NFC'))
+    return first + '\n' + second;
+
+  // Compare code points, not UTF-16 units. Omit the shared path and extension.
+  const a = Array.from(first), b = Array.from(second);
+  let start = 0, endA = a.length, endB = b.length;
+  while (start < endA && start < endB && a[start] === b[start]) start++;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA--;
+    endB--;
+  }
+  const points = chars => chars.map(ch =>
+    'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')
+  ).join(' ');
+  return first + ' (' + points(a.slice(start, endA)) + ')\n' +
+         second + ' (' + points(b.slice(start, endB)) + ')';
+}
+
 function inspect(input) {
   const paths = new Set(input.split(/\r?\n/).filter(Boolean));
   const seen = new Map(), issues = new Map();
@@ -81,7 +100,9 @@ function inspect(input) {
       const prev = seen.get(key);
       if (!prev) seen.set(key,{prefix,file});
       else if (prev.file !== file || prefix !== prev.prefix)
-        warn(prev.file !== file ? 'File and folder conflict' : 'Name collision',prev.prefix+'  /  '+prefix,'Choose names that differ by more than case or Unicode spelling.');
+        warn(prev.file !== file ? 'File and folder conflict' : 'Name collision',
+             collisionPaths(prev.prefix, prefix),
+             'Choose names that differ by more than case or Unicode spelling.');
     }
   }
   return {count:paths.size,items:[...issues.values()]};
