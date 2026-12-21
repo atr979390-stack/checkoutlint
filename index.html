@@ -11,14 +11,21 @@
 <title>CheckoutLint | Git filename portability checker</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6f1;color:#16251e;font:16px/1.55 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:0 5vw 54px}header,nav,.bar,.buttons{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{padding:23px 0;border-bottom:1px solid #cdd3ca}strong{letter-spacing:-.6px;font-size:21px}b.logo{display:inline-grid;place-items:center;background:#183e33;color:#ccf99a;width:34px;height:34px;border-radius:9px;font:700 19px monospace;margin-right:10px}a,button{color:#165542;font-weight:650;text-underline-offset:4px;font-size:14px}a:hover,button:hover{opacity:.78}h1{font-size:clamp(35px,5.2vw,62px);line-height:1.04;letter-spacing:-.055em;margin:12px 0 18px;max-width:800px}p{max-width:710px;margin:0 0 20px;color:#495a50}.label,small,code,textarea{font-family:Consolas,monospace}.label{display:block;color:#26634d;font-size:12px;letter-spacing:1.7px;font-weight:bold;margin-top:40px}section{display:grid;grid-template-columns:1fr 1fr;background:white;border:1px solid #d4dbd3;border-radius:16px;overflow:hidden;margin:26px 0 14px}article{padding:22px;min-width:0}article:first-child{background:#142f28;color:white}.bar{margin-bottom:16px;gap:8px}button{background:none;border:none;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:4px;padding:4px}textarea{display:block;width:100%;resize:vertical;border:1px solid #50685c;border-radius:8px;background:#0f251f;color:#d6f9b7;padding:15px;min-height:203px;line-height:1.65;font-size:15px;white-space:pre;overflow:auto}small{display:block;margin-top:10px;opacity:.85}h2{font-size:23px;letter-spacing:-.6px;margin:0 0 12px}h3{font-size:15px;margin:0 0 4px;color:#8b3a13}li{list-style:none;padding:10px 0;border-top:1px solid #e4e5df}ul{margin:0;padding:0}code{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}li p{font-size:14px;margin:6px 0 0}aside{background:#e2eddb;border-radius:14px;padding:22px;margin-top:30px}aside p{margin-bottom:12px}.buttons{justify-content:start}.cta{display:inline-block;background:#153f32;color:white;text-decoration:none;padding:11px 16px;border-radius:8px}.note{font-size:14px}#results{max-height:320px;overflow:auto}footer{margin-top:30px}summary{cursor:pointer;margin-top:16px}pre{overflow:auto;font-size:14px} @media(max-width:720px){section{grid-template-columns:1fr}article{padding:16px}nav{gap:12px}header{gap:10px}.label{margin-top:27px}}
+.examples{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 12px}.examples a{padding:6px 12px;border:1px solid #a5b9ae;border-radius:18px;text-decoration:none}.examples a[aria-current]{background:#153f32;color:white}.examples a:hover{border-color:#153f32}#scenario{margin-bottom:8px}#share{font-size:14px;color:#165542}#shareStatus{font-size:14px}
 </style>
 <main>
 <header><strong><b class="logo" aria-hidden="true">/&check;</b>CheckoutLint</strong><nav><a href="https://github.com/atr979390-stack/checkoutlint">GitHub</a><a href="https://github.com/marketplace/actions/checkoutlint-path-portability">Marketplace &#8599;</a></nav></header>
 <span class="label">GIT PATH CHECKER</span>
 <h1>Will these filenames work on another machine?</h1>
 <p>Try the sample, or paste one Git path per line. The check runs in your browser. Your filenames stay on this device.</p>
+<nav class="examples" aria-label="Shareable examples">
+<a href="?example=linux">Linux headers</a>
+<a href="?example=windows">Windows names</a>
+<a href="?example=folder">File vs. folder</a>
+</nav>
+<p id="scenario" class="note">Pick an example to see the problem and try a fix.</p>
 <section>
-<article><div class="bar"><label for="paths">Repository paths</label><div><button id="sample">Example</button> <button id="clear">Clear</button></div></div>
+<article><div class="bar"><label for="paths">Repository paths</label><div><button id="sample">Reset example</button> <button id="clear">Clear</button></div></div>
 <textarea id="paths" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="help">docs/Start.md
 docs/start.md
 src/AUX.txt
@@ -28,6 +35,7 @@ src/index.py</textarea>
 <small id="help">Use / between folders. Try editing any line.</small></article>
 <article><h2 id="total" aria-live="polite">Path report</h2><ul id="results"></ul><noscript>Enable JavaScript to check paths, or use the Python CLI.</noscript></article>
 </section>
+<p class="note"><button id="share" type="button">Copy example link</button> <span id="shareStatus" role="status">Links include only the built-in example, never your edits.</span></p>
 <p class="note">This preview checks common conflicts using Unicode NFC and lowercase matching. The <a href="https://github.com/atr979390-stack/checkoutlint#checks-and-limits">Python CLI</a> uses full case folding and also checks raw bytes and optional path budgets. Filesystem behavior varies.</p>
 <aside><h2>Check every pull request</h2><p>Save this workflow as <code>.github/workflows/paths.yml</code> in your project. It runs on Linux with read-only repository permissions.</p>
 <div class="buttons"><a id="download" class="cta" download="paths.yml" href="#workflow">Download workflow &darr;</a><a href="https://github.com/atr979390-stack/checkoutlint#before-committing">Set up pre-commit</a></div>
@@ -79,7 +87,38 @@ function inspect(input) {
   return {count:paths.size,items:[...issues.values()]};
 }
 const get = id => document.getElementById(id);
-const field = get('paths'), original = field.value;
+const field = get('paths');
+const samples = new Map([
+  ['linux', ['include/uapi/linux/netfilter/xt_DSCP.h\ninclude/uapi/linux/netfilter/xt_dscp.h',
+    'These Linux kernel headers differ only by case. Both names are valid on a case-sensitive drive. In this example, try renaming one to xt_dscp_rules.h.']],
+  ['windows', ['docs/AUX.txt\ndocs/readme.md',
+    'Windows reserves AUX even with an extension. Change AUX.txt to audio-input.txt and watch the warning disappear.']],
+  ['folder', ['config\nConfig/default.json',
+    'One path needs config to be a file and the other needs it to be a directory on a case-insensitive drive. Try changing the first line to config.txt.']]
+]);
+const choice = new URLSearchParams(location.search).get('example');
+const example = samples.get(choice);
+const original = example ? example[0] : field.value;
+const publicLink = 'https://atr979390-stack.github.io/checkoutlint/' + (example ? '?example=' + choice : '');
+if(example){
+  field.value = original;
+  get('scenario').textContent = example[1];
+  document.querySelector('.examples a[href="?example=' + choice + '"]').setAttribute('aria-current','page');
+}
+for(const link of document.querySelectorAll('.examples a')){
+  link.addEventListener('click',event=>{
+    if(field.value && field.value !== original && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+       !confirm('Replace your edited paths with a built-in example?')) event.preventDefault();
+  });
+}
+get('share').onclick = async()=>{
+  try {
+    await navigator.clipboard.writeText(publicLink);
+    get('shareStatus').textContent = 'Copied the original example. Your edits stay private.';
+  } catch {
+    get('shareStatus').textContent = 'Copy this example link: ' + publicLink;
+  }
+};
 function render(){
   const {count,items} = inspect(field.value);
   get('total').textContent = !count ? 'Waiting for paths' : items.length+' warning'+(items.length===1?'':'s')+' across '+count+' path'+(count===1?'':'s');
