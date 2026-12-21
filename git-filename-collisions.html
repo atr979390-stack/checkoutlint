@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Git filename collisions on Windows and macOS | CheckoutLint</title>
+<meta name="description" content="Diagnose a Git checkout that loses a file or reports an invalid path. Inspect a tree without checking it out, distinguish case-only renames from real collisions, and prevent repeats.">
+<link rel="canonical" href="https://atr979390-stack.github.io/checkoutlint/git-filename-collisions.html">
+<style>
+
+*{box-sizing:border-box}body{margin:0;background:#f6f6f1;color:#16251e;font:16px/1.55 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:0 5vw 54px}header,nav,.bar,.buttons{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{padding:23px 0;border-bottom:1px solid #cdd3ca}strong{letter-spacing:-.6px;font-size:21px}b.logo{display:inline-grid;place-items:center;background:#183e33;color:#ccf99a;width:34px;height:34px;border-radius:9px;font:700 19px monospace;margin-right:10px}a,button{color:#165542;font-weight:650;text-underline-offset:4px;font-size:14px}a:hover,button:hover{opacity:.78}h1{font-size:clamp(35px,5.2vw,62px);line-height:1.04;letter-spacing:-.055em;margin:12px 0 18px;max-width:800px}p{max-width:710px;margin:0 0 20px;color:#495a50}.label,small,code,textarea{font-family:Consolas,monospace}.label{display:block;color:#26634d;font-size:12px;letter-spacing:1.7px;font-weight:bold;margin-top:40px}section{display:grid;grid-template-columns:1fr 1fr;background:white;border:1px solid #d4dbd3;border-radius:16px;overflow:hidden;margin:26px 0 14px}article{padding:22px;min-width:0}article:first-child{background:#142f28;color:white}.bar{margin-bottom:16px;gap:8px}button{background:none;border:none;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:4px;padding:4px}textarea{display:block;width:100%;resize:vertical;border:1px solid #50685c;border-radius:8px;background:#0f251f;color:#d6f9b7;padding:15px;min-height:203px;line-height:1.65;font-size:15px;white-space:pre;overflow:auto}small{display:block;margin-top:10px;opacity:.85}h2{font-size:23px;letter-spacing:-.6px;margin:0 0 12px}h3{font-size:15px;margin:0 0 4px;color:#8b3a13}li{list-style:none;padding:10px 0;border-top:1px solid #e4e5df}ul{margin:0;padding:0}code{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}li p{font-size:14px;margin:6px 0 0}aside{background:#e2eddb;border-radius:14px;padding:22px;margin-top:30px}aside p{margin-bottom:12px}.buttons{justify-content:start}.cta{display:inline-block;background:#153f32;color:white;text-decoration:none;padding:11px 16px;border-radius:8px}.note{font-size:14px}#results{max-height:320px;overflow:auto}footer{margin-top:30px}summary{cursor:pointer;margin-top:16px}pre{overflow:auto;font-size:14px} @media(max-width:720px){section{grid-template-columns:1fr}article{padding:16px}nav{gap:12px}header{gap:10px}.label{margin-top:27px}}
+
+main{max-width:900px}h1{font-size:clamp(34px,5vw,56px)}h2{margin-top:32px}pre{padding:18px;border-radius:10px;background:#142f28;color:#d6f9b7;white-space:pre-wrap;overflow-wrap:anywhere}aside h2{margin-top:0}p a{font-size:inherit}
+</style>
+<main>
+<header><strong><a href="./" style="font-size:21px;text-decoration:none"><b class="logo" aria-hidden="true">/&check;</b>CheckoutLint</a></strong><nav><a href="./">Path checker</a><a href="https://github.com/atr979390-stack/checkoutlint">Source</a></nav></header>
+<span class="label">GIT TROUBLESHOOTING</span>
+<h1>Why does Git show two files when I can only see one?</h1>
+<p>Suppose a pull request adds <code>docs/start.md</code> beside <code>docs/Start.md</code>. Git can track both. A case-insensitive drive treats those names as one location. A colleague may see just one file even though the Linux build passed.</p>
+<a class="cta" href="./">See the collision in the browser &rarr;</a>
+<h2>1. Check the commit before editing files</h2>
+<p>Run this from the repository. The output comes from the committed tree, so you can inspect both spellings even if your working directory only shows one.</p>
+<pre>git ls-tree -r --name-only --full-tree HEAD</pre>
+<p>If the original checkout failed, you can inspect a fresh clone without writing its tracked files. Replace <code>REPOSITORY_URL</code> with the repository address and use a new folder.</p>
+<pre>git clone --no-checkout REPOSITORY_URL inspect-paths
+git -C inspect-paths ls-tree -r --name-only --full-tree HEAD</pre>
+<p>For a large tree, download <a href="https://raw.githubusercontent.com/atr979390-stack/checkoutlint/v0.2.0/checkoutlint.py">checkoutlint.py</a> beside the new folder. With Git and Python 3.10 or later, scan the commit directly.</p>
+<pre>python checkoutlint.py --repo inspect-paths --ref HEAD</pre>
+<h2>2. Pick the fix that preserves both files</h2>
+<p><strong>Two tracked names.</strong> Inspect both versions first. Work in a clean checkout on a case-sensitive volume that can represent both files. Keep each file until you know what it contains.</p>
+<pre>git show HEAD:docs/Start.md
+git show HEAD:docs/start.md</pre>
+<p>If they are different documents, give one a distinct name. For example, if the uppercase file is the installation guide, use the following in that case-sensitive checkout. Check that the destination is unused first.</p>
+<pre>git mv docs/Start.md docs/installation.md
+git diff --cached --name-status</pre>
+<p>Update links to the renamed file before committing. If both versions belong in one document, review their contents with the maintainer before combining them.</p>
+<p><strong>One tracked name, wrong capitalization.</strong> If only <code>docs/Start.md</code> is tracked and you want <code>docs/start.md</code>, use an unused intermediate name. Verify that neither destination contains separate work.</p>
+<pre>git mv docs/Start.md docs/temp-start.md
+git mv docs/temp-start.md docs/start.md
+git diff --cached --name-status</pre>
+<h2>3. Check other causes of invalid paths</h2>
+<p>Windows reserves device names such as <code>AUX</code>, including names with extensions like <code>AUX.txt</code>. A descriptive alternative such as <code>audio-input.txt</code> avoids that problem.</p>
+<p>Names can also look identical while containing different characters. For example, the last letter in café can be one character or an <code>e</code> followed by a combining accent. The Python report escapes the two spellings so you can tell them apart.</p>
+<pre>name-collision 'notes/caf\xe9' conflicts with 'notes/cafe\u0301'</pre>
+<aside><h2>Catch the next conflict in review</h2>
+<p>Run the check on Linux before merging. Existing projects can compare against a base revision to focus on new warnings.</p>
+<div class="buttons"><a href="./#download" class="cta">Get the workflow</a><a href="https://github.com/atr979390-stack/checkoutlint#github-actions">Compare against a base</a></div></aside>
+<footer><p class="note">References &middot; <a href="https://git-scm.com/docs/git-ls-tree">git ls-tree</a> &middot; <a href="https://git-scm.com/docs/git-clone">git clone</a> &middot; <a href="https://git-scm.com/docs/git-mv">git mv</a> &middot; <a href="https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file">Windows filenames</a></p>
+<a href="https://github.com/atr979390-stack/checkoutlint/issues/1">Help test the Unicode example</a></footer>
+</main></html>
